@@ -204,7 +204,10 @@ input.sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .gSH b{font-size:14px;font-weight:600}
 .gRm{width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--mut);font:500 24px/1 Inter,sans-serif;cursor:pointer}
 .gSet label{font-size:12px}
-.gSet .gStep{grid-template-columns:38px minmax(0,1fr) 38px}
+.gSet .gStep{grid-template-columns:46px minmax(0,1fr) 46px}
+.gStep button{min-height:50px;font-size:26px;touch-action:manipulation;-webkit-user-select:none;user-select:none}.gStep button:active{background:var(--acc2)}
+.gSame>div:first-child .gStep{grid-template-columns:60px minmax(0,1fr) 60px}.gSame>div:first-child .gStep input{font-size:24px}
+.gRecent{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:-4px 0 14px}.gRecent:empty{display:none}
 .gSet.gSame{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .gSet.gSame>div:first-child{grid-column:1/-1}
 .gPlate{overflow:hidden;white-space:nowrap}
@@ -295,6 +298,7 @@ input.sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <h2 id="gTitle">Gerät eintragen</h2>
       <form id="gForm" autocomplete="off">
         <div class="fld"><label for="gNr">Gerätenummer, falls vorhanden</label><input id="gNr" inputmode="numeric" maxlength="12" placeholder="z. B. 12"></div>
+        <div class="gRecent" id="gRecent" aria-label="Zuletzt benutzte Geräte"></div>
         <p class="gHint" id="gLast"></p>
         <img id="gLastPh" class="gLastPh" alt="Foto des Geräts" hidden>
         <p class="gHint" id="gProg" hidden></p>
@@ -847,7 +851,11 @@ function renderMs(){
   el.innerHTML=nrs.map(({nr,list})=>{const z=list.at(-1),d=z.weight-list[0].weight;
     return `<button class="gCard" data-nr="${esc(nr)}">${photoOf(nr)?`<span class="gPlate gPImg"><img src="${esc(photoOf(nr))}" alt=""><i>${esc(plateTxt(nr))}</i></span>`:`<span class="gPlate">${esc(plateTxt(nr))}</span>`}<b>${esc(nameOf(list)||'Gerät '+nr)}</b><small>${z.kind&&z.kind!=='geraet'?esc(kindName(z.kind))+' · ':''}${esc(setsText(z))}${z.kind==='frei'?'':' · Sitz '+esc(z.seat||'–')}${list.length>1&&d?` · <span class="${d>0?'up':'down'}">${d>0?'+':''}${kg(d)} kg</span>`:''}${prog(nr)?' · <span class="gUp">steigern</span>':''}</small>${spark(list)}</button>`}).join('');
 }
-function renderLast(){
+function renderRecent(){const el=$('gRecent');if(editing||key()){el.innerHTML='';return}
+  const seen=new Set(),rec=[];for(const l of [...mine()].sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts)){if(seen.has(l.nr))continue;seen.add(l.nr);rec.push(l.nr);if(rec.length>=6)break}
+  el.innerHTML=rec.map(nr=>`<button type="button" class="mini" data-rc="${esc(nr)}">${esc(/^\d+$/.test(nr)&&nameOf(byNr(nr))?nr+' · '+nameOf(byNr(nr)):nameOf(byNr(nr))||nr)}</button>`).join('')}
+$('gRecent').addEventListener('click',e=>{const b=e.target.closest('[data-rc]');if(!b)return;const g=b.dataset.rc;if(byNr(g).some(l=>l.nr===l.name)){$('gName').value=g;prefill(true)}else{$('gNr').value=g;prefill(false)}});
+function renderLast(){renderRecent();
   renderProg();
   const nr=key(),el=$('gLast');
   {const im=$('gLastPh'),ph=nr?photoOf(nr):'';im.hidden=!ph;if(ph&&im.getAttribute('src')!==ph)im.src=ph}

@@ -1,6 +1,6 @@
 // Offline-Modus: App-Dateien liegen im Cache. Seite: erst Netz (max. 3 s, damit Updates ankommen), sonst Cache.
 // Texterkennung (ocr/): direkt aus dem Cache, weil die Dateien groß sind und sich kaum ändern.
-const C='sport-v7',OCR='sport-ocr-v1';
+const C='sport-v8',OCR='sport-ocr-v1';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png','ocr/display-ocr.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!==OCR).map(k=>caches.delete(k)))));self.clients.claim()});
