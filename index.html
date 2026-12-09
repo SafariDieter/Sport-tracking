@@ -575,7 +575,8 @@ const dateTimer=setInterval(syncDates,400);
 const DEF={photo:true,goals:true,plans:true,progression:true,timer:true,devicePhoto:true,calendar:true,review:true,backup:true,goalKm:0,goalRuns:0,goalStudio:0};
 let settings={...DEF};try{settings={...DEF,...JSON.parse(LS.get('sport.settings')||'{}')}}catch(e){}
 const setCbs=[];
-const SETS=[['goals','Ziele und Rekorde','Fortschrittsbalken in der Übersicht und eine Meldung bei neuen Bestwerten.'],
+const SETS=[['photo','Laufband-Foto abtippen','Foto vom Display machen, die App liest die Zahlen. Bitte danach kurz prüfen.'],
+  ['goals','Ziele und Rekorde','Fortschrittsbalken in der Übersicht und eine Meldung bei neuen Bestwerten.'],
   ['plans','Trainingspläne','Feste Geräte-Reihenfolge speichern und im Studio abhaken.'],
   ['progression','Steigerungs-Hinweis','Vorschlag für mehr Gewicht, wenn du an einem Gerät mehrmals alle Wiederholungen schaffst.'],
   ['timer','Pausen-Timer','Countdown zwischen den Sätzen, am Ende vibriert das Handy.'],
@@ -588,7 +589,7 @@ function renderSettings(){
   $('goalSet').hidden=!settings.goals;$('backupCard').hidden=!settings.backup;
   for(const [id,k] of [['gKm','goalKm'],['gRuns','goalRuns'],['gStudio','goalStudio']])if(document.activeElement!==$(id))$(id).value=settings[k]?String(settings[k]).replace('.',','):'';
 }
-function applySettings(){renderSettings();$('photoBox').hidden=!(settings.photo&&sampleFn);if(!$('view-uebersicht').hidden)renderOverview();setCbs.forEach(cb=>{try{cb({...settings})}catch(e){}})}
+function applySettings(){renderSettings();$('photoBox').hidden=!settings.photo;if(!$('view-uebersicht').hidden)renderOverview();setCbs.forEach(cb=>{try{cb({...settings})}catch(e){}})}
 let saveSetTimer=null;
 function saveSettings(){LS.set('sport.settings',JSON.stringify(settings));applySettings();clearTimeout(saveSetTimer);
   saveSetTimer=setTimeout(async()=>{const c=col('settings');if(!c)return;try{await c.doc('prefs').set({...settings});$('setMsg').textContent=''}catch(e){$('setMsg').textContent='Einstellung konnte nicht gespeichert werden.'}},400)}
@@ -624,7 +625,7 @@ async function shrink(file){const img=await createImageBitmap(file).catch(()=>nu
   const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85))}
 const numOrNull=v=>{const n=typeof v==='number'?v:parseFloat(String(v??'').replace(',','.'));return isFinite(n)&&n>=0?n:null};
-$('photoIn').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!sampleFn)return;
+$('photoIn').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(f&&!sampleFn){e.target.value='';localPhoto(f);return}e.target.value='';if(!f||!sampleFn)return;
   const msg=$('photoMsg');msg.textContent='Lese das Display…';
   try{const blob=await shrink(f);
     const prompt='Das Foto zeigt das Display eines Laufbands mit deutschen Beschriftungen (z. B. Kalorien, Entfernung, Steigung, abgelaufene/verbleibende Zeit, Geschwindigkeit, Tempo). Lies die Werte ab. Antworte nur mit JSON in genau dieser Form: {"kcal":Zahl oder null,"km":Zahl oder null,"grade":Zahl oder null,"time":"mm:ss" oder "h:mm:ss" oder null,"timeIsRemaining":true oder false,"speed":Zahl oder null}. km = Entfernung in Kilometern, grade = Steigung in Prozent, time = angezeigte Zeit, speed = Geschwindigkeit in km/h. Setze timeIsRemaining auf true, wenn die Zeitanzeige die verbleibende Zeit zeigt. Nicht lesbare Werte: null.';
@@ -639,6 +640,16 @@ $('photoIn').addEventListener('change',async e=>{const f=e.target.files&&e.targe
     live();msg.textContent='Werte übernommen. Bitte kurz prüfen und dann speichern.'+note}
   catch(err){if(err&&err.code==='not_granted'){sampleFn=null;applySettings();return}
     msg.textContent=err&&err.code==='rate_limited'?'Gerade zu viele Anfragen. Bitte in einer Minute noch einmal.':'Das Foto konnte nicht gelesen werden. Bitte trag die Werte selbst ein.'}});
+
+async function localPhoto(f){const msg=$('photoMsg');msg.textContent='Lese das Display…';
+  try{if(!window.displayOcr){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='ocr/display-ocr.js';s.onload=res;s.onerror=rej;document.head.append(s)})}
+    const {raw,values:v}=await window.displayOcr(f,t=>{msg.textContent=t});
+    if(!v){msg.textContent=raw.length?'Ich konnte die Zahlen nicht sicher zuordnen. Erkannt: '+raw.join(' · ')+'. Bitte trag die Werte selbst ein.':'Auf dem Foto habe ich keine Leuchtziffern gefunden. Versuch es gerade von vorn und ohne Spiegelung.';return}
+    const set=(id,n,d)=>{if(n!=null)$(id).value=d==null?String(n):(Math.round(n*10**d)/10**d).toFixed(d).replace('.',',')};
+    set('fKcal',v.kcal,null);set('fKm',v.km,2);set('fSp',v.speed,1);if(v.grade!=null){set('fHm',v.grade,1);$('fHm2').value=''}
+    if(v.time){$('fH').value=v.time.m>=60?Math.floor(v.time.m/60):'';$('fM').value=pad(v.time.m%60);$('fS').value=pad(v.time.s)}
+    live();msg.textContent='Werte übernommen. Bitte jede Zahl kurz mit dem Display vergleichen, die Erkennung kann sich bei einzelnen Ziffern irren.'}
+  catch(err){msg.textContent='Die Texterkennung konnte nicht geladen werden. Beim ersten Mal braucht sie Internet (ca. 15 MB). Bitte trag die Werte selbst ein.'}}
 
 /* ---------- Kalender und Serie ---------- */
 let calOff=0;
