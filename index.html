@@ -49,6 +49,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 input[type=date]{min-height:54px;display:block}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px}
 .fld{margin-bottom:14px}
+.f2>div{display:flex;flex-direction:column;justify-content:flex-end}
 .time{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;background:var(--card2);border-radius:14px;padding:0 6px;transition:box-shadow .2s,background .2s}
 .time:focus-within{background:#fff;box-shadow:0 0 0 2px var(--ink)}
 .time input{background:transparent;text-align:center;padding:10px 4px;font-size:22px;font-weight:700}
@@ -244,7 +245,7 @@ input.sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
           <small><span>Std</span><span>Min</span><span>Sek</span></small>
         </div>
         <div class="f2">
-          <div><label for="fSp">Geschwindigkeit in km/h</label><input id="fSp" type="text" inputmode="decimal" placeholder="10,0"></div>
+          <div><label for="fSp">Geschw. in km/h</label><input id="fSp" type="text" inputmode="decimal" placeholder="10,0"></div>
           <div><label for="fNote">Notiz</label><input id="fNote" maxlength="80" placeholder="optional"></div>
         </div>
         <div class="fld"><label for="fCm">Auslaufen (optional, zählt nicht zum Tempo)</label>
