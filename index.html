@@ -370,8 +370,8 @@ input.sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       </details>
     </div>
     <div class="card">
-      <h2>Als App aufs Handy</h2>
-      <p style="margin:0 0 10px">So startet Sport Tracking wie eine echte App vom Home-Bildschirm:</p>
+      <details class="fold"><summary><h2>Als App aufs Handy</h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <p style="margin:4px 0 10px">So startet Sport Tracking wie eine echte App vom Home-Bildschirm:</p>
       <p class="sec">iPhone</p>
       <ol class="steps"><li>Link in <b>Safari</b> öffnen.</li><li>Unten auf <b>Teilen</b> tippen (Quadrat mit Pfeil).</li><li><b>Zum Home-Bildschirm</b> wählen und bestätigen.</li></ol>
       <p class="sec" style="margin-top:12px">Android</p>
@@ -379,13 +379,15 @@ input.sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <button class="btn ghost" type="button" id="copyLink" style="margin-top:14px">Link kopieren</button>
       <p class="note" style="text-align:center" id="appUrl"></p>
       <p class="note" style="text-align:center">Wichtig: Deine Daten liegen nur auf diesem Handy. Sichere sie ab und zu unter „Datensicherung“.</p>
+      </details>
     </div>
   </div>
   <div class="card" id="backupCard" hidden style="margin-top:16px">
-    <h2>Datensicherung</h2>
-    <p style="margin:0 0 12px">Sichere alle deine Einträge (Läufe, Geräte, Pläne, Fotos, Gewicht, Einstellungen) als Datei. Mit „Einspielen“ holst du sie zurück, z. B. auf einem neuen Handy.</p>
+    <details class="fold"><summary><h2>Datensicherung</h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <p style="margin:4px 0 12px">Sichere alle deine Einträge (Läufe, Geräte, Pläne, Fotos, Gewicht, Einstellungen) als Datei. Mit „Einspielen“ holst du sie zurück, z. B. auf einem neuen Handy.</p>
     <div class="btns"><button class="btn" type="button" id="bExport">Sichern</button><label class="btn ghost photoBtn" for="bFile" style="margin:0">Einspielen</label><input id="bFile" type="file" accept=".json,application/json" hidden></div>
     <div class="msg" id="bMsg" style="text-align:center"></div>
+    </details>
   </div>
 </section>
 </main>
