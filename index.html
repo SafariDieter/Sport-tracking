@@ -472,7 +472,7 @@ $('runForm').addEventListener('submit',async e=>{e.preventDefault();
   const obj={pid:me||'local',date:$('fDate').value||today(),ts:old?old.ts:Date.now(),km:r.km,sec:r.sec,hm:r.hm,grade:r.gr,gmin:r.gmin,gmax:r.gmax,kcal:r.kcal,speed:r.speed,cool:r.cool,note:$('fNote').value.trim(),type:rtype};
   if(rtype!=='lauf'){Object.assign(obj,{hm:0,grade:0,gmin:0,gmax:0,cool:0,level:Math.max(0,parseFloat(String($('fLvl').value).replace(',','.'))||0)})}
   $('saveBtn').disabled=true;
-  const recs=editId||rtype!=='lauf'?[]:newRecords(obj,runs.filter(x=>x.id!==id));
+  const recs=editId?[]:rtype==='lauf'?newRecords(obj,runs.filter(x=>x.id!==id)):cardioRecords(obj,all.filter(x=>x.type===rtype&&x.id!==id));
   try{await put(id,obj);$('formMsg').textContent=editId?'Änderung gespeichert.':(rtype==='lauf'?'Lauf':TYPES[rtype])+' gespeichert. Stark!';resetForm();if(recs.length)toast('Neuer Rekord: '+recs.join(', ')+'!')}
   catch(err){$('formMsg').textContent='Konnte nicht speichern. Bitte später noch einmal versuchen.'}
   $('saveBtn').disabled=false});
@@ -599,11 +599,12 @@ dates.forEach(({inp})=>{inp.addEventListener('input',syncDates);inp.addEventList
 const dateTimer=setInterval(syncDates,400);
 
 /* ---------- Einstellungen (pro Person) ---------- */
-const DEF={cardio:true,muscles:true,share:true,backupRemind:true,photo:true,goals:true,plans:true,progression:true,timer:true,devicePhoto:true,calendar:true,review:true,backup:true,goalKm:0,goalRuns:0,goalStudio:0};
+const DEF={records:true,cardio:true,muscles:true,share:true,backupRemind:true,photo:true,goals:true,plans:true,progression:true,timer:true,devicePhoto:true,calendar:true,review:true,backup:true,goalKm:0,goalRuns:0,goalStudio:0};
 let settings={...DEF};try{settings={...DEF,...JSON.parse(LS.get('sport.settings')||'{}')}}catch(e){}
 const setCbs=[];
 const SETS=[['photo','Laufband-Foto abtippen','Foto vom Display machen, die App liest die Zahlen. Bitte danach kurz prüfen.'],
-  ['goals','Ziele und Rekorde','Fortschrittsbalken in der Übersicht und eine Meldung bei neuen Bestwerten.'],
+  ['goals','Ziele','Fortschrittsbalken für deine Ziele in der Übersicht.'],
+  ['records','Rekord-Hinweis','Kurze Meldung beim Speichern, wenn du einen neuen Bestwert schaffst.'],
   ['plans','Trainingspläne','Feste Geräte-Reihenfolge speichern und im Studio abhaken.'],
   ['progression','Steigerungs-Hinweis','Vorschlag für mehr Gewicht, wenn du an einem Gerät mehrmals alle Wiederholungen schaffst.'],
   ['timer','Pausen-Timer','Countdown zwischen den Sätzen, am Ende vibriert das Handy.'],
@@ -615,7 +616,7 @@ const SETS=[['photo','Laufband-Foto abtippen','Foto vom Display machen, die App 
   ['muscles','Muskelgruppen','Geräte einer Muskelgruppe zuordnen und sehen, was diese Woche zu kurz kam.'],
   ['share','Wochenkarte teilen','Deine Woche als Bild, z. B. für WhatsApp.'],
   ['backupRemind','Sicherungs-Erinnerung','Erinnert dich alle 3 Wochen ans Sichern.']];
-const GROUPS=[['lauf','Laufen & Ausdauer',['photo','cardio']],['ger','Geräte',['plans','progression','timer','devicePhoto','muscles']],['ueb','Übersicht & Ziele',['goals','calendar','review','share']],['dat','Daten',['backup','backupRemind']]];
+const GROUPS=[['lauf','Laufen & Ausdauer',['photo','cardio']],['ger','Geräte',['plans','progression','timer','devicePhoto','muscles']],['ueb','Übersicht & Ziele',['goals','records','calendar','review','share']],['dat','Daten',['backup','backupRemind']]];
 const openG=new Set();
 function renderSettings(){
   const S=Object.fromEntries(SETS.map(s=>[s[0],s])),gs=$('goalSet');if(gs.parentNode)gs.parentNode.removeChild(gs);
@@ -647,7 +648,11 @@ function renderGoals(){const card=$('goalCard');if(!settings.goals){card.hidden=
   if(settings.goalRuns>0)bar('Läufe diese Woche',runs.filter(r=>r.date>=mon).length,settings.goalRuns,'',v=>de(v,0));
   if(settings.goalStudio>0)bar('Studio-Tage diese Woche',new Set(liftsCache.filter(l=>l.date>=mon).map(l=>l.date)).size,settings.goalStudio,'',v=>de(v,0));
   $('goals').innerHTML=rows.length?rows.join(''):'<p class="empty" style="padding:6px 0">Leg deine Ziele im Profil unter Einstellungen fest.</p>'}
-function newRecords(r,others){if(!settings.goals||!others.length)return[];const c=calc(r),out=[];
+function cardioRecords(r,others){if(!settings.records||!others.length)return[];const out=[],sp=x=>x.sec>0?x.km/(x.sec/3600):NaN;
+  const bk=Math.max(...others.map(x=>x.km)),bs=Math.max(...others.map(sp).filter(isFinite)),bl=Math.max(0,...others.map(x=>x.level||0));
+  if(r.km>bk)out.push('weiteste Strecke ('+de(r.km,1)+' km)');if(isFinite(bs)&&sp(r)>bs)out.push('schnellster Schnitt ('+de(sp(r),1)+' km/h)');if(bl>0&&r.level>bl)out.push('höchste Stufe ('+de(r.level,0)+')');
+  return out}
+function newRecords(r,others){if(!settings.records||!others.length)return[];const c=calc(r),out=[];
   const best=(f,inv)=>others.map(f).filter(isFinite).reduce((a,v)=>a==null||(inv?v<a:v>a)?v:a,null);
   const bp=best(x=>x.km>=1?calc(x).pace:NaN,true),bk=best(x=>x.km),bv=best(x=>calc(x).vam);
   if(r.km>=1&&bp!=null&&c.pace<bp)out.push('schnellstes Tempo ('+fmtPace(c.pace)+' /km)');
@@ -790,7 +795,7 @@ async function doImport(){if(!pending)return;const m=$('bMsg');m.textContent='Sp
 
 /* ---------- Gemeinsame Helfer für andere Bereiche ---------- */
 let readyRes;const ready=new Promise(r=>readyRes=r);
-window.SPORT={ready,get writable(){return writable},get db(){return db},pid:()=>me||'local',col,profiles:()=>[],onPerson:cb=>personCbs.push(cb),settings:()=>({...settings}),onSettings:cb=>{setCbs.push(cb);try{cb({...settings})}catch(e){}},esc,today,uid,MG};
+window.SPORT={ready,get writable(){return writable},get db(){return db},pid:()=>me||'local',col,profiles:()=>[],onPerson:cb=>personCbs.push(cb),settings:()=>({...settings}),onSettings:cb=>{setCbs.push(cb);try{cb({...settings})}catch(e){}},esc,today,uid,MG,toast:t=>toast(t)};
 
 /* ---------- Start ---------- */
 rtype=TYPES[LS.get('sport.rtype')]?LS.get('sport.rtype'):'lauf';renderSettings();renderTabs();resetForm();show(LS.get('sport.view')||'laufen');
@@ -918,7 +923,10 @@ $('gForm').addEventListener('submit',async e=>{
   const rec={mg,pid:editing?editing.pid:S.pid(),nr,name:$('gName').value.trim(),seat:kind==='frei'?'':$('gSeat').value.trim(),kind,sl,weight:top.w,reps:top.r,sets:sl.length,date:$('gDate').value||S.today(),ts:editing?editing.ts:Date.now()};
   const id=editing?editing.id:S.uid(),was=!!editing;
   $('gSave').disabled=true;
-  if(await put(id,rec)){msg(was?'Änderung gespeichert.':`Gespeichert: ${/^\d+$/.test(nr)?'Gerät '+nr:nr}, ${kg(w)} kg. Stark!`);resetForm();if(!was&&plans.find(p=>p.id===active)?.nrs?.includes(nr))$('gPlans').scrollIntoView({behavior:'smooth'})}
+  const prev=was?[]:byNr(nr);
+  if(await put(id,rec)){if(prev.length&&setOn('records')){const bw=Math.max(...prev.map(l=>l.weight)),bo=Math.max(...prev.map(orm)),dn=nameOf(prev)||rec.name||'Gerät '+nr;
+      if(w>bw)S.toast('Neuer Rekord an '+dn+': '+kg(w)+' kg (bisher '+kg(bw)+' kg)!');else if(orm(rec)>bo+0.05)S.toast('Neuer Bestwert an '+dn+': mehr Wiederholungen bei '+kg(w)+' kg!')}
+    msg(was?'Änderung gespeichert.':`Gespeichert: ${/^\d+$/.test(nr)?'Gerät '+nr:nr}, ${kg(w)} kg. Stark!`);resetForm();if(!was&&plans.find(p=>p.id===active)?.nrs?.includes(nr))$('gPlans').scrollIntoView({behavior:'smooth'})}
   $('gSave').disabled=false;
 });
 
